@@ -67,8 +67,7 @@ export function DeliverablesManager({ campaign, role }: DeliverablesManagerProps
         };
       }
     }
-    updateCampaign(campaign.id, { submissions: finalSubmissions }, 'Creator submitted deliverables for verification');
-    updateCampaignStatus(campaign.id, 'awaiting_verification');
+    updateCampaign(campaign.id, { status: 'awaiting_verification', submissions: finalSubmissions }, 'Creator submitted deliverables for verification');
   };
 
   const handleVerify = (id: string) => {
@@ -82,12 +81,15 @@ export function DeliverablesManager({ campaign, role }: DeliverablesManagerProps
 
   const handleReleaseFunds = () => {
     setIsReleasing(true);
-    setTimeout(() => {
-      setIsReleasing(false);
-      updateCampaignStatus(campaign.id, 'payment_released');
-      setTimeout(() => {
-        updateCampaignStatus(campaign.id, 'completed');
-      }, 500);
+    setTimeout(async () => {
+      try {
+        await updateCampaignStatus(campaign.id, 'payment_released');
+        await updateCampaignStatus(campaign.id, 'completed');
+      } catch (error) {
+        console.error('Failed to release funds', error);
+      } finally {
+        setIsReleasing(false);
+      }
     }, 3000);
   };
 
