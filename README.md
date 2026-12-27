@@ -2,6 +2,8 @@
 
 Brands create campaigns, creators join with a code, both agree on a price and sign a contract, and payment is released once the work is approved.
 
+**[Try it live](https://dealsure.vercel.app)**. To play both sides, use a normal window and a private one.
+
 ![A campaign page while the payment is locked](docs/campaign.png)
 
 | Dashboard | Sign in |
