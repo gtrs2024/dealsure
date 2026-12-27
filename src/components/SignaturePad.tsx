@@ -13,9 +13,11 @@ interface SignaturePadProps {
 export function SignaturePad({ value, onChange, onStrokeEnd }: SignaturePadProps) {
   const path = useRef('');
   const isDrawing = useRef(false);
+  /** Where the box was when the pen came down. If the page moves during a stroke, the stroke keeps its shape. */
+  const box = useRef(new DOMRect());
 
   const addPoint = (event: PointerEvent<SVGSVGElement>, command: 'M' | 'L') => {
-    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    const { left, top, width, height } = box.current;
     const x = Math.round(Math.min(600, Math.max(0, ((event.clientX - left) / width) * 600)));
     const y = Math.round(Math.min(200, Math.max(0, ((event.clientY - top) / height) * 200)));
     path.current += `${command}${x} ${y}`;
@@ -38,6 +40,7 @@ export function SignaturePad({ value, onChange, onStrokeEnd }: SignaturePadProps
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           isDrawing.current = true;
+          box.current = event.currentTarget.getBoundingClientRect();
           // Cleared from outside, or a new stroke on what is there.
           path.current = value;
           addPoint(event, 'M');

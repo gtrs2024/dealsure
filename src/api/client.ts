@@ -1,5 +1,5 @@
 // The only place the screens talk to the server. The browser adds the login cookie by itself: no code here can read it.
-import type { Campaign, CampaignAction, NewAccount, NewCampaign, Profile, ProfileChanges, Settings, User } from '../../shared/types';
+import type { Campaign, CampaignAction, CampaignList, NewAccount, NewCampaign, Profile, ProfileChanges, Settings, User } from '../../shared/types';
 
 export class ApiError extends Error {
   status: number;
@@ -15,11 +15,15 @@ export const whenSignedOut = (run: () => void) => {
   onSignedOut = run;
 };
 
+const checks = ['/api/changes', '/api/campaigns'];
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    // A check that never gets an answer, for example after a laptop slept, must not block the ones after it.
+    signal: method === 'GET' && checks.includes(path) ? AbortSignal.timeout(20_000) : undefined,
   }).catch(() => {
     throw new ApiError('Network error. Please try again.', 0);
   });
@@ -46,7 +50,9 @@ export const api = {
   login: (email: string, password: string) => request<{ user: User }>('POST', '/api/login', { email, password }),
   logout: () => request('POST', '/api/logout'),
 
-  listCampaigns: () => request<Campaign[]>('GET', '/api/campaigns'),
+  listCampaigns: () => request<CampaignList>('GET', '/api/campaigns'),
+  /** The version of the list, without the deals. Open pages ask for this every few seconds. */
+  changes: () => request<{ userId: string; version: string }>('GET', '/api/changes'),
   getCampaign: (id: string) => request<Campaign>('GET', campaignPath(id)),
   createCampaign: (campaign: NewCampaign) => request<Campaign>('POST', '/api/campaigns', campaign),
   act,

@@ -9,7 +9,7 @@ import { keepDetails, readAccount, type Account } from './accounts.ts';
 import { record } from './audit.ts';
 import { DAY, HOUR, limit, MINUTE, Refusal, type Context } from './context.ts';
 import type { Db } from './database.ts';
-import { newInviteCode, randomHex, type Keys } from './keys.ts';
+import { newInviteCode, randomHex, sha256, type Keys } from './keys.ts';
 
 type StoredEmail = DealEmail & { role: Role };
 /** A deal as it is saved. The owners are also inside the sealed part, so changing them in the database doesn't work. */
@@ -101,11 +101,26 @@ async function present({ db, keys, now }: Context, account: Account, deals: Deal
   });
 }
 
+/** Which deals belong in someone's list, and their order. */
+const listOf = { brand: 'brand_id = $1', creator: 'creator_id = $1', reviewer: 'was_reviewed AND $1::uuid IS NOT NULL' };
+const listOrder = 'ORDER BY created_at DESC, id';
+
+/** A short code for a list of deals. Every saved step changes it, and nobody can learn anything about the deals from it. */
+const versionOf = (marks: string[]) => sha256(marks.join()).toString('base64url');
+
 export async function listDeals(context: Context, account: Account) {
   const { db, keys } = context;
-  const mine = { brand: 'brand_id = $1', creator: 'creator_id = $1', reviewer: 'was_reviewed AND $1::uuid IS NOT NULL' }[account.role];
-  const rows = await db.query<DealRow>(`SELECT ${columns} FROM campaigns WHERE ${mine} ORDER BY created_at DESC, id`, [account.id]);
-  return present(context, account, readDeals(keys, rows));
+  const rows = await db.query<DealRow>(`SELECT ${columns} FROM campaigns WHERE ${listOf[account.role]} ${listOrder}`, [account.id]);
+  return {
+    campaigns: await present(context, account, readDeals(keys, rows)),
+    version: versionOf(rows.map(({ sealed }) => sha256(sealed).toString('hex'))),
+  };
+}
+
+/** The version of someone's list without reading the deals. Open pages ask for it every few seconds, so it has to stay this light. */
+export async function listVersion({ db }: Context, { id, role }: Account) {
+  const rows = await db.query<{ mark: string }>(`SELECT encode(sha256(sealed), 'hex') AS mark FROM campaigns WHERE ${listOf[role]} ${listOrder}`, [id]);
+  return versionOf(rows.map(({ mark }) => mark));
 }
 
 export async function getDeal(context: Context, account: Account, id: string) {

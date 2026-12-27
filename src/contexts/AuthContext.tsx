@@ -8,6 +8,8 @@ interface AuthContextType {
   /** True once the server has an account to send emails from. Until then, everything about emails stays hidden. */
   emailsOn: boolean;
   setUser: (user: User) => void;
+  /** Asks the server who is signed in now. */
+  checkLogin: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -42,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  return <AuthContext.Provider value={{ user, isLoading, emailsOn, setUser, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, isLoading, emailsOn, setUser, checkLogin: check, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

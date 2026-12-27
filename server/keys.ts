@@ -5,7 +5,7 @@ import { Refusal } from './context.ts';
 export type Keys = ReturnType<typeof createKeys>;
 
 export const newToken = () => randomBytes(32).toString('base64url');
-export const sha256 = (value: string) => createHash('sha256').update(value).digest();
+export const sha256 = (value: string | Uint8Array) => createHash('sha256').update(value).digest();
 export const randomHex = (bytes: number) => randomBytes(bytes).toString('hex');
 
 /** An invite code. It has no letters that look like a number, and about 590 trillion possibilities. */

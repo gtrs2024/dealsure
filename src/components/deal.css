@@ -36,6 +36,14 @@
   to { clip-path: inset(-10% 0 -10% 0); }
 }
 
+/* The line that says what the other side just did. */
+.live-news {
+  animation: live-news 350ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes live-news {
+  from { transform: translateY(150%); }
+}
+
 /* The same yellow as a highlighter in a document. */
 .deal-highlight {
   padding: 0.04em 0.14em;
@@ -255,6 +263,7 @@
 @media (prefers-reduced-motion: reduce) {
   .deal-surface,
   .deal-surface *,
+  .live-news,
   .deal-roles {
     animation: none !important;
     transition: none !important;

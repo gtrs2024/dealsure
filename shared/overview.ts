@@ -115,6 +115,8 @@ export interface Event {
   campaign: Campaign;
   text: string;
   timestamp: string;
+  /** Whether the person reading it did this. */
+  isOwn: boolean;
 }
 
 /** These always follow a line that already says it. */
@@ -143,13 +145,28 @@ export function eventText(message: string, campaign: Campaign, role: Role): stri
   return `${who(side)} ${isMine ? plain.replace(/^owes /, 'owe ') : plain}`;
 }
 
+function isOwnStep(message: string, role: Role) {
+  // Starts with a creator's name, which could be anything.
+  if (message.endsWith(' declined the invitation')) return false;
+  // Not responding isn't a step: DealSure took that one.
+  return message === 'Campaign created' ? role === 'brand' : new RegExp(`^(the )?${role} (?!did not respond)`, 'i').test(message);
+}
+
 /** Everything that happened in all deals, newest first. */
 export function recentEvents(campaigns: Campaign[], role: Role): Event[] {
   return campaigns
     .flatMap((campaign) => campaign.activityLog
       // Who else said no is for the brand.
       .filter(({ message }) => !repeats.includes(message) && (role === 'brand' || !message.endsWith(' declined the invitation')))
-      .map(({ id, message, timestamp }) => ({ id: `${campaign.id}-${id}`, campaign, text: eventText(message, campaign, role), timestamp })))
+      .map(({ id, message, timestamp }) => ({ id: `${campaign.id}-${id}`, campaign, text: eventText(message, campaign, role), timestamp, isOwn: isOwnStep(message, role) })))
     .reverse()
     .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+}
+
+/** The latest thing the other side, or DealSure, did between two looks at the same deals. */
+export function newsSince(before: Campaign[], after: Campaign[], role: Role): Event | undefined {
+  const known = new Set(recentEvents(before, role).map(({ id }) => id));
+  // A deal that is new in the list isn't news: this person has just made or joined it.
+  const isKnownDeal = ({ id }: Campaign) => before.some((campaign) => campaign.id === id);
+  return recentEvents(after.filter(isKnownDeal), role).find(({ id, isOwn }) => !isOwn && !known.has(id));
 }

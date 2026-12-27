@@ -122,6 +122,43 @@ test('a full deal works, and every step is in the audit log', async () => {
   assert.deepEqual(events, ['created', 'join', 'propose', 'accept_proposal', 'sign', 'sign', 'lock_payment', 'image.added', 'submit_work', 'verify', 'release_payment']);
 });
 
+test('an open page learns about every step of the other side, and about nobody else', async () => {
+  const id = await newCampaign(brand);
+  await creator.do(id, { type: 'join' });
+  const check = (visitor: Visitor) => visitor.ok('GET', '/api/changes');
+  const [forBrand, forCreator, forRival] = [await check(brand), await check(creator), await check(otherBrand)];
+  assert.equal(forBrand.version, (await brand.ok('GET', '/api/campaigns')).version, 'the list and the check agree');
+  assert.deepEqual(await check(brand), forBrand, 'nothing changes by itself');
+  assert.notEqual(forBrand.userId, forCreator.userId);
+
+  await creator.do(id, { type: 'propose', amount: 45000 });
+  const afterOffer = await check(brand);
+  assert.notEqual(afterOffer.version, forBrand.version);
+  await brand.do(id, { type: 'accept_proposal' });
+  assert.notEqual((await check(brand)).version, afterOffer.version);
+  assert.notEqual((await check(creator)).version, forCreator.version);
+  assert.deepEqual(await check(otherBrand), forRival, 'a rival sees that nothing of theirs changed');
+  assert.deepEqual(Object.keys(afterOffer).sort(), ['userId', 'version'], 'and nothing about the deals is sent');
+});
+
+test('a countdown that runs out reaches an open page', async () => {
+  const { id } = await submittedDeal();
+  const before = await creator.ok('GET', '/api/changes');
+  const wasAt = time;
+  time += 8 * DAY + HOUR;
+  // The login of an open page stays in use. This one slept for 8 days, so it signs in again.
+  await creator.ok('POST', '/api/login', { email: creator.email, password });
+  assert.notEqual((await creator.ok('GET', '/api/changes')).version, before.version);
+  assert.equal((await creator.ok('GET', `/api/campaigns/${id}`)).status, 'under_review');
+  time = wasAt;
+});
+
+test('checking for changes does not use up the requests that deals need', async () => {
+  const visitor = await join('brand', 'Busy Page');
+  for (let i = 0; i < 450; i++) await visitor.ok('GET', '/api/changes');
+  await visitor.ok('GET', '/api/campaigns');
+});
+
 // ---------- Roles: who may do what ----------
 
 test('every address refuses everyone who is not on its list', async () => {
@@ -156,7 +193,7 @@ test("someone else's deal looks the same as one that does not exist", async () =
     const [real, invented] = await Promise.all([outsider.send('GET', `/api/campaigns/${id}`), outsider.send('GET', '/api/campaigns/CMP-2222222222')]);
     assert.deepEqual([real.status, real.text], [404, invented.text]);
     assert.equal((await outsider.send('GET', `/api/campaigns/${id}/images/${screenshotId}`)).status, 404);
-    assert.ok(!(await outsider.ok('GET', '/api/campaigns')).some((deal: Campaign) => deal.id === id));
+    assert.ok(!(await outsider.ok('GET', '/api/campaigns')).campaigns.some((deal: Campaign) => deal.id === id));
   }
   assert.equal((await otherBrand.act(id, { type: 'cancel' })).status, 404);
   assert.equal((await otherCreator.send('POST', `/api/campaigns/${id}/images`, { image: await picture() })).status, 404);
@@ -392,7 +429,7 @@ test('changing the database behind the back of the app is noticed', async (t) =>
   await db.query("UPDATE campaigns SET status = 'completed' WHERE id = $1", [id]);
   assert.deepEqual(await findProblems(context), changed, 'another status');
   assert.equal((await brand.send('GET', `/api/campaigns/${id}`)).status, 500);
-  const deals = (await brand.ok('GET', '/api/campaigns')).map((deal: Campaign) => deal.id);
+  const deals = (await brand.ok('GET', '/api/campaigns')).campaigns.map((deal: Campaign) => deal.id);
   assert.deepEqual([deals.includes(id), deals.includes(other)], [false, true], 'the other deals still work');
   await brand.do(other, { type: 'lock_payment' });
   const { user } = await otherCreator.ok('GET', '/api/me');
@@ -450,7 +487,7 @@ test('a silent brand gets its reminders, and then a reviewer decides', async () 
   time = now + 8 * DAY + HOUR;
   const back = new Visitor();
   await back.ok('POST', '/api/login', { email: 'review@mail.example', password });
-  const [deal] = (await back.ok('GET', '/api/campaigns')).filter((campaign: Campaign) => campaign.id === id);
+  const [deal] = (await back.ok('GET', '/api/campaigns')).campaigns.filter((campaign: Campaign) => campaign.id === id);
   assert.equal(deal.status, 'under_review');
   assert.equal(deal.reminders.length, 4);
   assert.equal((await back.do(id, { type: 'review_approve' })).status, 'completed');

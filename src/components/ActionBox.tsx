@@ -30,7 +30,12 @@ export function ActionBox({ campaign, role }: { campaign: Campaign; role: UserRo
   const [mover] = movers;
   const waitingFor = mover === 'brand' ? campaign.brandName : mover === 'creator' ? campaign.creatorName : 'DealSure';
   const agreedAmount = rupees(campaign.finalAmount ?? 0);
-  const itemCount = requiredDeliverables(campaign).length;
+  const items = requiredDeliverables(campaign);
+  const itemCount = items.length;
+  const checked = items.map(({ id }) => campaign.submissions?.[id]?.status);
+  const checkingText = checked.every((item) => item === 'Verified') ? `You have approved all the work. Release ${agreedAmount} to pay ${campaign.creatorName}.`
+    : checked.includes('Submitted') ? 'Open each item below. Verify it, or raise an issue and say what to change.'
+    : `You have checked all the work. Send it back below, so ${campaign.creatorName} can make the changes.`;
 
   const handleSendProposal = async () => {
     const sent = await run(() => act(campaign.id, { type: 'propose', amount: Number(amount), note }));
@@ -108,7 +113,7 @@ export function ActionBox({ campaign, role }: { campaign: Campaign; role: UserRo
         ) : <p>You'll get {timeLimits.brandCheck} days to check the work once it is submitted.</p>)}
 
         {status === 'awaiting_verification' && (isMyMove
-          ? <p>Open each item below. Verify it, or raise an issue and say what to change.</p>
+          ? <p>{checkingText}</p>
           : <p>You don't need to do anything. If they go silent, DealSure steps in.</p>)}
 
         {status === 'under_review' && (isMyMove ? <ReviewDecision campaign={campaign} /> : (
@@ -120,7 +125,8 @@ export function ActionBox({ campaign, role }: { campaign: Campaign; role: UserRo
         ))}
       </div>
 
-      {showLockModal && (
+      {/* The other side can still cancel while this is open. */}
+      {showLockModal && status === 'payment_lock_pending' && (
         <Modal label={`Lock ${agreedAmount}`} isBusy={isBusy} onClose={() => setShowLockModal(false)}>
           <div className="deal-surface p-6 sm:p-8" data-dark={isBusy}>
             <h3 className="text-[2rem] font-semibold leading-none tracking-tight">{isBusy ? `Locking ${agreedAmount}` : `Lock ${agreedAmount}?`}</h3>

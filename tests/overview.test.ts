@@ -1,7 +1,7 @@
 // Checks the numbers, dates and events on the dashboard.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartLines, comingUp, eventText, monthsOf, paidYears, recentEvents, yearFacts } from '../shared/overview.ts';
+import { chartLines, comingUp, eventText, monthsOf, newsSince, paidYears, recentEvents, yearFacts } from '../shared/overview.ts';
 import type { Campaign } from '../shared/types.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -96,4 +96,23 @@ test('recent activity is newest first, without repeats or other people\'s replie
   ];
   assert.deepEqual(recentEvents(deals, 'creator').map(({ text }) => text), ['Acme released ₹5 to you', 'You offered ₹7 to Acme', 'Acme created the campaign']);
   assert.equal(recentEvents(deals, 'brand').length, 4);
+});
+
+test('news is what the other side did since the last look', () => {
+  const messages = ['Campaign created', 'Creator Alex joined and accepted the campaign', 'Creator proposed ₹500', 'Brand countered with ₹400', 'Creator accepted the proposal of ₹400'];
+  const after = (count: number, changes: Partial<Campaign> = {}) => [deal({
+    activityLog: messages.slice(0, count).map((message, index) => ({ id: String(index), message, timestamp: at(2026, 12, 1 + index) })), ...changes,
+  })];
+  const news = (from: number, to: number, role: 'brand' | 'creator') => newsSince(after(from), after(to), role)?.text;
+  assert.equal(news(2, 3, 'brand'), 'Alex offered ₹500');
+  assert.equal(news(2, 3, 'creator'), undefined, 'not what you did yourself');
+  assert.equal(news(3, 3, 'brand'), undefined, 'and not twice');
+  assert.equal(news(1, 3, 'brand'), 'Alex offered ₹500', 'only the latest, after a longer pause');
+  assert.equal(news(3, 5, 'creator'), 'Acme countered with ₹400', 'also when your own step came later');
+  assert.equal(newsSince([], after(5), 'creator'), undefined, 'a deal you have just joined is not news');
+
+  const review = { id: 'r', message: 'The brand did not respond, so DealSure started a manual review', timestamp: at(2026, 12, 20) };
+  assert.equal(newsSince(after(0), [deal({ activityLog: [review] })], 'brand')?.text, 'You did not respond, so DealSure started a manual review');
+  const declined = [deal({ activityLog: [{ id: 'd', message: 'Brand new declined the invitation', timestamp: at(2026, 12, 20) }] })];
+  assert.equal(newsSince(after(0), declined, 'brand')?.text, 'Brand new declined the invitation', 'a name can look like one of our own words');
 });

@@ -23,23 +23,25 @@ export function DeliverablesManager({ campaign, role }: { campaign: Campaign; ro
   const { act } = useCampaigns();
   const { isBusy, error, setError, run } = useAction();
   const requiredItems = requiredDeliverables(campaign);
-  const [drafts, setDrafts] = useState<Record<string, Work>>(campaign.submissions ?? {});
+  /** Only what was typed or uploaded here. The rest comes from the campaign, which can change while the page is open. */
+  const [drafts, setDrafts] = useState<Record<string, Partial<Work>>>({});
+  const workOf = (id: string): Work => ({ link: '', ...campaign.submissions?.[id], ...drafts[id] });
   const [issueFor, setIssueFor] = useState<string | null>(null);
   const [issueText, setIssueText] = useState('');
 
   const isCreatorView = role === 'creator' && campaign.status === 'in_progress';
   const isBrandView = role === 'brand' && campaign.status === 'awaiting_verification';
-  const allReadyToSubmit = requiredItems.every(({ id }) => drafts[id]?.link && (drafts[id].screenshotId || campaign.submissions?.[id]?.status === 'Verified'));
+  const allReadyToSubmit = requiredItems.every(({ id }) => workOf(id).link && (workOf(id).screenshotId || campaign.submissions?.[id]?.status === 'Verified'));
 
   const send = (action: CampaignAction) => run(() => act(campaign.id, action));
 
   const updateDraft = (id: string, changes: Partial<Work>) => {
-    setDrafts((prev) => ({ ...prev, [id]: { ...(prev[id] ?? { link: '' }), ...changes } }));
+    setDrafts((prev) => ({ ...prev, [id]: { ...prev[id], ...changes } }));
     setError('');
   };
 
   const submit = () =>
-    send({ type: 'submit_work', work: Object.fromEntries(requiredItems.map(({ id }) => [id, { link: drafts[id].link, screenshotId: drafts[id].screenshotId ?? '' }])) });
+    send({ type: 'submit_work', work: Object.fromEntries(requiredItems.map(({ id }) => [id, { link: workOf(id).link, screenshotId: workOf(id).screenshotId ?? '' }])) });
 
   const handleRaiseIssue = async (itemId: string) => {
     if (await send({ type: 'raise_issue', itemId, issue: issueText })) setIssueFor(null);
@@ -81,8 +83,8 @@ export function DeliverablesManager({ campaign, role }: { campaign: Campaign; ro
 
               {canEdit ? (
                 <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
-                  <Field label="Link to the post" type="url" value={drafts[id]?.link ?? ''} onChange={(e) => updateDraft(id, { link: e.target.value })} placeholder={`Paste the ${platform} link`} />
-                  <ScreenshotField campaignId={campaign.id} title={title} screenshotId={drafts[id]?.screenshotId} onChange={(screenshotId) => updateDraft(id, { screenshotId })} />
+                  <Field label="Link to the post" type="url" value={workOf(id).link} onChange={(e) => updateDraft(id, { link: e.target.value })} placeholder={`Paste the ${platform} link`} />
+                  <ScreenshotField campaignId={campaign.id} title={title} screenshotId={workOf(id).screenshotId} onChange={(screenshotId) => updateDraft(id, { screenshotId })} />
                 </div>
               ) : saved && (
                 <div className="flex flex-wrap items-center gap-4">

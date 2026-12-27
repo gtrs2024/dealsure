@@ -217,6 +217,12 @@ export interface Campaign extends CampaignPlan {
   partnerAbout?: string;
 }
 
+/** Someone's deals. The version changes with every step in any of them. */
+export interface CampaignList {
+  campaigns: Campaign[];
+  version: string;
+}
+
 /** Everything a brand or creator can do to a campaign. */
 export type CampaignAction =
   | { type: 'join'; agreesToTerms?: boolean }

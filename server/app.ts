@@ -8,7 +8,7 @@ import type { HttpBindings } from '@hono/node-server';
 import type { z } from 'zod';
 import type { CampaignAction, UserRole } from '../shared/types.ts';
 import { changePassword, deleteAccount, findAccount, isReady, publicUser, register, saveProfile, saveSettings, sessionTime, signIn, signOut, type Account } from './accounts.ts';
-import { act, addImage, catchUp, createDeal, getDeal, getImage, getOwnRecord, listDeals } from './campaigns.ts';
+import { act, addImage, catchUp, createDeal, getDeal, getImage, getOwnRecord, listDeals, listVersion } from './campaigns.ts';
 import { HOUR, limit, MINUTE, Refusal, type Context } from './context.ts';
 import * as input from './input.ts';
 
@@ -52,10 +52,13 @@ export function createApp(context: Context, { appUrl, proxies }: AppSettings) {
   }));
 
   const visits = createCounter(400, MINUTE);
+  // An open page asks for changes about 20 times a minute, and a whole office can share one address.
+  const checks = createCounter(1200, MINUTE);
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
     c.set('ip', callerOf(c, proxies));
-    if (!visits(c.var.ip, context.now())) throw new Refusal(429, 'Too many requests. Try again in a minute.');
+    const count = c.req.path === '/api/changes' ? checks : visits;
+    if (!count(c.var.ip, context.now())) throw new Refusal(429, 'Too many requests. Try again in a minute.');
     // Another website open in the same browser must not be able to act for someone who is signed in here.
     if (c.req.method !== 'GET' && (c.req.header('Origin') !== appUrl || !['same-origin', undefined].includes(c.req.header('Sec-Fetch-Site')))) {
       throw new Refusal(403, 'This request did not come from DealSure.');
@@ -148,6 +151,16 @@ export function createApp(context: Context, { appUrl, proxies }: AppSettings) {
   allow(all, 'GET', '/api/campaigns', async (_c, account) => {
     await catchUp(context);
     return listDeals(context, account);
+  }, deals);
+  let caughtUpAt = 0;
+  allow(all, 'GET', '/api/changes', async (_c, account) => {
+    // The countdowns only need a look once a minute, however many pages are open.
+    if (Math.abs(context.now() - caughtUpAt) >= MINUTE) {
+      caughtUpAt = context.now();
+      await catchUp(context);
+    }
+    // With the account, a page notices when someone else signed in from another tab.
+    return { userId: account.id, version: await listVersion(context, account) };
   }, deals);
   allow(['brand'], 'POST', '/api/campaigns', async (c, account) => {
     const campaign = await read(c, input.newCampaign);

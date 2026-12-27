@@ -64,6 +64,7 @@ At most 60 emails go out per hour, so nobody can use the app to flood an inbox.
 | --- | --- |
 | `src/pages`, `src/components` | The screens |
 | `src/contexts` | Who is signed in, and their campaigns |
+| `src/lib/keepChecking.ts` | When an open page checks for changes, and when it pauses |
 | `src/api/client.ts` | The only place the screens talk to the server |
 | `api/index.ts`, `vercel.json` | Start the server on Vercel, and its settings there |
 | `server/app.ts` | Every address the server answers, who may use it, and the security headers |
@@ -84,6 +85,14 @@ At most 60 emails go out per hour, so nobody can use the app to flood an inbox.
 | `src/components/Contract.tsx`, `contract.css` | How the contract looks on screen and on paper |
 | `shared/types.ts` | The shape of the data |
 | `tests` | Tests for the rules, the dashboard, the uploads, the emails and the server |
+
+## Live updates
+
+Pages update by themselves when the other side does something, usually within 3 seconds, and a short line says what changed.
+
+- An open page asks `/api/changes` every 3 seconds. The answer is only a short code for that person's deals. The deals themselves are loaded when the code has changed.
+- It pauses when the tab is hidden, or after 10 minutes without a touch, and catches up as soon as someone is back. **Keep these pauses:** without them, one forgotten tab would keep a hosted database awake and use up a free plan's hours.
+- An update never clears what someone is typing, drawing or uploading, and it waits until their own step has finished.
 
 ## Security
 
