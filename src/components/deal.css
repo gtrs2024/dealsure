@@ -1,0 +1,262 @@
+/* The animated deal: on the login page, on each campaign and when locking a payment.
+   A surface is dark for as long as the money is locked. */
+
+.deal-surface {
+  --surface: #f1f2f4;
+  --ink: #000;
+  --soft: #4b5563;
+  --alert: #b91c1c;
+  --move: 900ms cubic-bezier(0.65, 0, 0.2, 1);
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color 900ms ease, color 900ms ease;
+}
+.deal-surface[data-plain='true'] {
+  --surface: #fff;
+}
+.deal-surface[data-dark='true'] {
+  --surface: #000;
+  --ink: #fff;
+  --soft: #b6bcc6;
+  --alert: #fca5a5;
+}
+.deal-soft {
+  color: var(--soft);
+  transition: color 900ms ease;
+}
+.deal-alert {
+  color: var(--alert);
+}
+
+.deal-caption {
+  animation: deal-print 600ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes deal-print {
+  from { clip-path: inset(-10% 100% -10% 0); }
+  to { clip-path: inset(-10% 0 -10% 0); }
+}
+
+/* The same yellow as a highlighter in a document. */
+.deal-highlight {
+  padding: 0.04em 0.14em;
+  background: #ff0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: #000;
+  line-height: 1.24;
+}
+
+/* ---------- The scene ---------- */
+
+.deal-scene {
+  position: relative;
+  container-type: inline-size;
+}
+.deal-item {
+  --x: 0;
+  --y: 0rem;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(calc(-50% + var(--x) * 1cqw), calc(-50% + var(--y)));
+  transition: transform var(--move), background-color 900ms ease, color 900ms ease, border-color 900ms ease;
+}
+
+.deal-note {
+  --x: -33;
+  display: grid;
+  width: 9rem;
+  height: 4.25rem;
+  place-items: center;
+  border-radius: 0.4rem;
+  background: var(--ink);
+  color: var(--surface);
+}
+.deal-note::after {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid currentColor;
+  border-radius: 0.2rem;
+  content: '';
+  opacity: 0.45;
+}
+.deal-amount {
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1;
+  white-space: nowrap;
+  transition: font-stretch var(--move);
+}
+.deal-note[data-long='true'] .deal-amount {
+  font-size: 1.15rem;
+}
+
+.deal-work {
+  --x: 33;
+  display: flex;
+  width: 4.75rem;
+  height: 6rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.deal-tick {
+  position: absolute;
+  top: -0.6rem;
+  right: -0.6rem;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  transform: scale(0);
+  transition: transform 350ms cubic-bezier(0.3, 1.6, 0.6, 1), background-color 900ms ease, color 900ms ease;
+}
+.deal-work[data-checked='true'] .deal-tick {
+  transform: scale(1);
+  transition-delay: 700ms;
+}
+
+.deal-scene[data-step='1'] .deal-note { --x: 0; }
+.deal-scene:is([data-step='2'], [data-step='3']) .deal-note { --x: 0; --y: 3.4rem; }
+.deal-scene:is([data-step='2'], [data-step='3']) .deal-work { --x: 0; --y: -2.3rem; }
+.deal-scene:is([data-step='1'], [data-step='2'], [data-step='3']) .deal-amount { font-stretch: 75%; }
+.deal-scene[data-step='4'] .deal-note { --x: 33; background: #15803d; color: #fff; }
+.deal-scene[data-step='4'] .deal-note[data-long='false'] .deal-amount { font-size: 1.6rem; font-stretch: 125%; }
+.deal-scene[data-step='4'] .deal-work { --x: -33; }
+
+.deal-side {
+  position: absolute;
+  top: calc(50% + 3.6rem);
+  max-width: 34%;
+  overflow: hidden;
+  padding: 0.2rem 0.6rem 0.1rem;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  transition: background-color 900ms ease;
+  white-space: nowrap;
+}
+.deal-side-brand { left: 17%; }
+.deal-side-creator { left: 83%; }
+
+@container (max-width: 520px) {
+  .deal-note { width: 7rem; height: 3.5rem; }
+  .deal-amount { font-size: 1.35rem; }
+  .deal-note[data-long='true'] .deal-amount { font-size: 0.95rem; }
+  .deal-scene[data-step='4'] .deal-note[data-long='false'] .deal-amount { font-size: 1.25rem; }
+  .deal-work { width: 4.25rem; height: 5.25rem; }
+  .deal-scene:is([data-step='2'], [data-step='3']) .deal-note { --y: 2.9rem; }
+  .deal-scene:is([data-step='2'], [data-step='3']) .deal-work { --y: -2rem; }
+  .deal-side { top: calc(50% + 3.1rem); }
+}
+
+/* ---------- The five steps ---------- */
+
+.deal-bar {
+  position: relative;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  transition: height 200ms ease, margin 200ms ease;
+}
+.deal-bar::before {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  content: '';
+  opacity: 0.25;
+}
+.deal-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.deal-bar-fill[data-state='done'] {
+  transform: scaleX(1);
+}
+.deal-bar-fill[data-state='playing'] {
+  animation: deal-progress 4.8s linear forwards;
+}
+[data-held='true'] .deal-bar-fill {
+  animation-play-state: paused;
+}
+@keyframes deal-progress {
+  to { transform: scaleX(1); }
+}
+
+/* On the login page, each step is a button. */
+.deal-step {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0;
+  border-radius: 0.25rem;
+  color: var(--soft);
+  font-weight: 500;
+  text-align: left;
+  transition: color 200ms ease;
+}
+.deal-step .deal-bar {
+  margin-bottom: 0.5rem;
+  color: var(--ink);
+}
+.deal-step:hover,
+.deal-step[aria-current] {
+  color: var(--ink);
+}
+.deal-step:hover .deal-bar {
+  height: 6px;
+  margin-bottom: calc(0.5rem - 2px);
+}
+.deal-step:focus-visible,
+.deal-play:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.deal-play {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+}
+
+/* The brand or creator choice opens when registering. */
+.deal-roles {
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 350ms cubic-bezier(0.3, 0, 0.2, 1), opacity 250ms ease, visibility 350ms;
+}
+.deal-roles[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal-surface,
+  .deal-surface *,
+  .deal-roles {
+    animation: none !important;
+    transition: none !important;
+  }
+}

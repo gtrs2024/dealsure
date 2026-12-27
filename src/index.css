@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anek-latin/wdth.css";
+
+@theme {
+  --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.0625rem;
+  --color-paper: #f1f2f4;
+  --color-quiet: #4b5563;
+  /* Released money in the months that aren't chosen. The chosen one is green-700. */
+  --color-paid: #8fbf9f;
+}
+
+body {
+  background: var(--color-paper);
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}

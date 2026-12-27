@@ -1,0 +1,121 @@
+/* The contract. Sizes are in em, so the page on screen and the printed page keep the same proportions. */
+.contract {
+  color: #000;
+  font: 1.0625rem/1.45 'STIX Two Text Variable', Georgia, serif;
+  overflow-wrap: break-word;
+}
+
+.contract :is(h3, h4, th, dt, .contract-top, .contract-role, .contract-stamp, .contract-price, .contract-fingerprint, .contract-item > span) {
+  font-family: var(--font-sans);
+}
+
+.contract h3 { font-size: 2.85em; font-weight: 700; line-height: 0.98; letter-spacing: -0.025em; text-wrap: balance; }
+.contract h4 { font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.contract strong { font-weight: 700; }
+.contract-heading { margin: 1.6em 0 0.4em; font-size: 1.3em; break-after: avoid; }
+
+.contract table { width: 100%; border-collapse: collapse; }
+.contract :is(th, td) { padding: 0.45em 0.8em 0.4em 0; border-bottom: 1px solid #bbb; text-align: left; vertical-align: top; }
+.contract th { font-size: 0.9em; font-weight: 600; }
+.contract thead :is(th, td) { border-bottom: 1.5px solid #000; }
+.contract tr { break-inside: avoid; }
+
+.contract-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1em; }
+.contract-logo { font-size: 1.57em; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+
+.contract-weave path { fill: none; stroke: #000; stroke-width: 0.6px; vector-effect: non-scaling-stroke; }
+.contract-strip { display: block; width: 100%; height: 1.85em; margin: 0.9em 0 2.2em; opacity: 0.6; }
+
+.contract-opening { display: grid; grid-template-columns: 1fr 13.5em; gap: 2.5em; align-items: start; }
+.contract-opening p { max-width: 24em; margin-top: 1em; }
+.contract-stamp { display: grid; height: 9em; place-items: center; border: 1px dashed #777; color: #555; font-size: 0.9em; line-height: 1.3; text-align: center; }
+
+.contract-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2em 2.6em; margin: 2.4em 0 1.8em; }
+.contract-parties.contract-party-alone { grid-template-columns: 1fr; margin: 0; }
+.contract-party-alone + table { margin-top: 1.6em; table-layout: fixed; }
+.contract-parties h4 { padding-bottom: 0.2em; border-bottom: 2px solid #000; font-size: 1.35em; }
+.contract-role { margin: 0.35em 0 0.6em; font-weight: 500; }
+.contract-parties dl > div { display: grid; grid-template-columns: 7.2em 1fr; gap: 0.5em; margin-bottom: 0.25em; line-height: 1.32; }
+.contract-parties dt { color: #444; font-size: 0.92em; }
+.contract-parties dd, .contract-account { overflow-wrap: anywhere; }
+
+.contract-price { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 0.6em 2.5em; margin-top: 1.3em; padding: 1.15em 1.5em 1em; background: #000; color: #fff; line-height: 1.3; }
+.contract-price strong { display: block; font-size: 2.35em; line-height: 1.05; letter-spacing: -0.02em; }
+.contract-price > p:last-child { max-width: 17em; }
+
+.contract-clauses { margin-top: 2em; }
+.contract-clauses > section { margin-bottom: 1.45em; }
+.contract-clauses > section > h4 { margin-bottom: 0.3em; font-size: 1.25em; break-after: avoid; }
+.contract-clauses > section > h4 > span { display: inline-block; width: 2.3em; }
+.contract-item { display: grid; grid-template-columns: 2.9em 1fr; margin-bottom: 0.4em; break-inside: avoid; }
+.contract-item > span { padding-top: 0.05em; color: #444; font-size: 0.9em; }
+.contract-item ol { margin: 0.25em 0 0.2em 1.6em; list-style: lower-alpha; }
+.contract-item li { padding-left: 0.4em; }
+.contract .contract-compare { table-layout: fixed; margin: 0.3em 0 0.6em; font-size: 0.95em; line-height: 1.35; }
+.contract-compare thead td { width: 7.4em; }
+
+.contract-pasted { overflow-wrap: anywhere; white-space: pre-wrap; }
+/* The ticks stay with the terms they belong to. */
+.contract-brand-terms ul { margin-top: 1em; break-before: avoid; break-inside: avoid; }
+.contract-brand-terms li { display: flex; align-items: flex-start; gap: 0.6em; }
+.contract-brand-terms li svg { width: 1em; height: 1em; margin-top: 0.22em; flex: none; fill: none; stroke: #000; stroke-width: 1.5; }
+
+.contract-signing { margin-top: 3em; }
+.contract-signing > h3 { font-size: 2.3em; }
+.contract-signing > h3 + p { margin-top: 0.7em; }
+.contract-signatures { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 3.7em; margin-top: 1.4em; padding: 1.8em 0 0.6em; line-height: 1.35; }
+.contract-rings { position: absolute; top: 50%; left: 50%; width: min(31em, 100%); transform: translate(-50%, -54%); opacity: 0.13; }
+.contract-signature { position: relative; min-width: 0; }
+.contract-signature h4 { margin-top: 0.35em; font-size: 1.2em; }
+.contract-signature-line { display: flex; align-items: flex-end; height: 5.6em; border-bottom: 2px solid #000; }
+.signature-drawing { width: 100%; height: 100%; }
+.signature-drawing path { fill: none; stroke: #0b2a8a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.signature-typed { overflow: hidden; padding: 0 0.15em 0.1em; color: #0b2a8a; font: 2.9em/1.15 'Pinyon Script', cursive; white-space: nowrap; }
+
+.contract-fingerprint { margin-top: 1.4em; padding: 1em 1.3em; background: #f1f2f4; font-size: 0.93em; line-height: 1.4; break-inside: avoid; }
+.contract-fingerprint > p:first-child { font-weight: 600; }
+.contract-fingerprint > p:last-child { color: #444; }
+.contract-fingerprint code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95em; }
+
+.contract-by-hand { break-inside: avoid; }
+.contract-by-hand > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3.7em; }
+.contract-by-hand p { margin-top: 3.6em; padding-top: 0.25em; border-top: 1px solid #000; font-size: 0.93em; }
+
+/* Printing by hand only makes sense on paper. */
+@media screen {
+  .contract-by-hand { display: none; }
+  .contract h3 { font-size: 2.3em; }
+  .contract-opening { grid-template-columns: 1fr 10.5em; }
+  .contract-parties dl > div { grid-template-columns: 1fr; gap: 0; margin-bottom: 0.5em; }
+}
+
+@media screen and (max-width: 640px) {
+  .contract-opening, .contract-parties, .contract-signatures { grid-template-columns: 1fr; }
+  .contract-opening { gap: 1.5em; }
+  .contract-stamp { height: 5em; }
+  .contract-signatures { gap: 2em; }
+  .contract-item { grid-template-columns: 2.4em 1fr; }
+  .contract-clauses > section > h4 > span { width: 1.92em; }
+  /* Each row of the comparison becomes a short list. */
+  .contract-compare :is(tbody, tr, th, td) { display: block; }
+  .contract-compare thead { display: none; }
+  .contract-compare tr { padding: 0.5em 0; border-bottom: 1px solid #bbb; }
+  .contract-compare tbody :is(th[scope], td) { width: auto; padding: 0.1em 0; border: 0; }
+  .contract-compare td[data-column]::before { content: attr(data-column) ': '; font-weight: 700; }
+}
+
+.contract-time { white-space: nowrap; }
+
+/* ---------- Paper ---------- */
+
+/* Laid out off the screen, so its fonts are ready before the print window opens. */
+.contract-paper { position: fixed; top: 0; left: -200vw; width: 168mm; height: 0; overflow: hidden; }
+
+@media print {
+  body:has(> .contract-paper) { background: #fff; }
+  body:has(> .contract-paper) > :not(.contract-paper) { display: none !important; }
+  .contract-paper { position: static; width: auto; height: auto; overflow: visible; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .contract-paper .contract { font-size: 10.8pt; }
+  .contract-paper .contract-clauses { margin-top: 0; break-before: page; }
+  .contract-paper .contract-signing { margin-top: 0; break-before: page; }
+}
