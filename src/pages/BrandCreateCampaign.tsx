@@ -10,7 +10,7 @@ import { useCampaigns } from '../contexts/CampaignContext';
 import { useAction } from '../lib/useAction';
 import { useProfile } from '../lib/useProfile';
 import { cn } from '../lib/utils';
-import { deliverableSummary, deliverableTypes, hasDeliverables, maxTermsLength, newCampaignProblem, platforms as allPlatforms } from '../../shared/campaignRules';
+import { deliverableSummary, deliverableTypes, hasDeliverables, maxEach, maxTermsLength, newCampaignProblem, platforms as allPlatforms } from '../../shared/campaignRules';
 import type { Deliverables, Platform } from '../../shared/types';
 import { Minus, Plus } from 'lucide-react';
 
@@ -111,7 +111,7 @@ export function BrandCreateCampaign() {
                         <span className="flex items-center gap-2">
                           <button type="button" className={stepperStyle} aria-label={`Fewer: ${platform} ${label}`} disabled={count === 0} onClick={() => changeCount(platform, key, -1)}><Minus className="h-4 w-4" /></button>
                           <output className="w-7 text-center text-lg font-semibold text-black" aria-label={`${platform} ${label}`}>{count}</output>
-                          <button type="button" className={stepperStyle} aria-label={`More: ${platform} ${label}`} onClick={() => changeCount(platform, key, 1)}><Plus className="h-4 w-4" /></button>
+                          <button type="button" className={stepperStyle} aria-label={`More: ${platform} ${label}`} disabled={count === maxEach} onClick={() => changeCount(platform, key, 1)}><Plus className="h-4 w-4" /></button>
                         </span>
                       </div>
                     );

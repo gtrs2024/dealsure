@@ -6,16 +6,16 @@ import { DashboardLayout } from '../components/DashboardLayout';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { useAuth } from '../contexts/AuthContext';
-import { emailsOn } from '../lib/emailsOn';
 import { useAction } from '../lib/useAction';
 import type { Role, Settings as SettingsData } from '../../shared/types';
 
 export function Settings({ role }: { role: Role }) {
-  const { logout } = useAuth();
+  const { emailsOn, logout } = useAuth();
   const { isBusy, error, run } = useAction();
   const [settings, setSettings] = useState<SettingsData>({ emailNotifications: true });
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function Settings({ role }: { role: Role }) {
   const updatePassword = async () => {
     setMessage('');
     if (await run(() => api.changePassword(currentPassword, newPassword))) {
-      setMessage('Password updated.');
+      setMessage('Password updated. Every other device was signed out.');
       setCurrentPassword('');
       setNewPassword('');
     }
@@ -41,7 +41,7 @@ export function Settings({ role }: { role: Role }) {
   const deleteAccount = async () => {
     setMessage('');
     if (!window.confirm('Permanently delete your account and all associated data?')) return;
-    if (await run(() => api.deleteAccount())) await logout();
+    if (await run(() => api.deleteAccount(deletePassword))) await logout();
   };
 
   return (
@@ -79,12 +79,13 @@ export function Settings({ role }: { role: Role }) {
           <Button variant="outline" className="mt-5" onClick={updatePassword} disabled={!currentPassword || newPassword.length < 8 || isBusy}>Update Password</Button>
         </Card>
 
-        <Card className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <CardTitle>Delete account</CardTitle>
-            <p className="mt-1 text-quiet">This permanently deletes your account. Finish or cancel your open campaigns first.</p>
+        <Card>
+          <CardTitle>Delete account</CardTitle>
+          <p className="mt-1 text-quiet">This permanently deletes your account. Finish or cancel your open campaigns first.</p>
+          <div className="mt-4 grid items-end gap-4 sm:grid-cols-2">
+            <Field label="Your password" type="password" autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+            <Button variant="outline" onClick={deleteAccount} disabled={!deletePassword || isBusy} className="justify-self-start text-red-700 hover:border-red-700">Delete Account</Button>
           </div>
-          <Button variant="outline" onClick={deleteAccount} disabled={isBusy} className="text-red-700 hover:border-red-700">Delete Account</Button>
         </Card>
       </div>
     </DashboardLayout>

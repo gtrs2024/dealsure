@@ -1,4 +1,4 @@
-import { maxUploadBytes, readImageInfo, uploadProblem } from '../../shared/images';
+import { isCleanImage, maxUploadBytes, readImageInfo, uploadProblem } from '../../shared/images';
 
 /** Sharp enough to read a phone screenshot, also a long one. */
 const keptPixels = 3_000_000;
@@ -31,5 +31,10 @@ export async function cleanImage(file: File): Promise<string> {
   context.imageSmoothingQuality = 'high';
   context.drawImage(picture, 0, 0, canvas.width, canvas.height);
   picture.close();
-  return canvas.toDataURL('image/jpeg', 0.85);
+  // A very detailed picture is saved a little less sharply, until it is small enough to send.
+  for (const quality of [0.85, 0.7, 0.5]) {
+    const image = canvas.toDataURL('image/jpeg', quality);
+    if (isCleanImage(image)) return image;
+  }
+  throw new Error('This image is too detailed to send. Try a smaller part of the screen.');
 }

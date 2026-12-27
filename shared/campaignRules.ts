@@ -73,6 +73,8 @@ export function deliverableSummary(plan: DeliverablePlan) {
 // ---------- Creating a campaign ----------
 
 export const maxTermsLength = 20_000;
+/** The most of one kind of work, such as Shorts, that a campaign can ask for. */
+export const maxEach = 20;
 
 /** Returns the reason a new campaign can't be created, or null when it is fine. */
 export function newCampaignProblem(campaign: Partial<NewCampaign>): string | null {
@@ -81,7 +83,9 @@ export function newCampaignProblem(campaign: Partial<NewCampaign>): string | nul
     return 'Campaign name, deadline, and at least one platform are required.';
   }
   if (Number.isNaN(Date.parse(deadline))) return 'Enter a valid deadline.';
-  if (!hasDeliverables({ platforms: chosen, deliverables })) return 'Add at least one deliverable.';
+  const plan = { platforms: chosen, deliverables };
+  if (!hasDeliverables(plan)) return 'Add at least one deliverable.';
+  if (plannedTypes(plan).some(({ count }) => count > maxEach)) return `Ask for up to ${maxEach} of each kind of work.`;
   // Too long is refused, never cut: missing words would change what both sides sign.
   if (terms.trim().length > maxTermsLength) return `Shorten your terms and conditions to ${maxTermsLength.toLocaleString('en-IN')} characters.`;
   if (terms.trim() && !agreesToTerms) return 'Tick the box to agree to your terms and conditions.';

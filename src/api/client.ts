@@ -1,43 +1,47 @@
-// The only place the screens talk to a backend.
-// With VITE_API_URL set, requests go to that server. Without it, they go to the in-browser backend.
+// The only place the screens talk to the server. The browser adds the login cookie by itself: no code here can read it.
 import type { Campaign, CampaignAction, NewAccount, NewCampaign, Profile, ProfileChanges, Settings, User } from '../../shared/types';
 
-const serverUrl = import.meta.env.VITE_API_URL;
-
-async function send(method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
-  if (!serverUrl) {
-    const { handleRequest } = await import('./mockBackend');
-    return handleRequest(method, path, body);
-  }
-  try {
-    const response = await fetch(serverUrl + path, {
-      method,
-      credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    return { status: response.status, data: await response.json().catch(() => null) };
-  } catch {
-    return { status: 0, data: { error: 'Network error. Please try again.' } };
-  }
-}
-
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  status: number;
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
   }
 }
+
+let onSignedOut = () => {};
+/** Runs when the server no longer knows this login, for example because it ran out. */
+export const whenSignedOut = (run: () => void) => {
+  onSignedOut = run;
+};
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const { status, data } = await send(method, path, body);
-  if (status < 200 || status >= 300) throw new ApiError(data?.error || 'Something went wrong. Please try again.', status);
-  return data as T;
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => {
+    throw new ApiError('Network error. Please try again.', 0);
+  });
+  const data = await response.json().catch(() => null);
+  if (response.ok) return data as T;
+  if (response.status === 401 && path !== '/api/login') onSignedOut();
+  throw new ApiError(data?.error || 'Something went wrong. Please try again.', response.status);
+}
+
+/** Locking and releasing take a moment, as with a payment provider, so their animation can finish. */
+const paymentSteps: CampaignAction['type'][] = ['lock_payment', 'release_payment', 'review_approve'];
+async function act(id: string, action: CampaignAction) {
+  const pause = new Promise((resolve) => setTimeout(resolve, paymentSteps.includes(action.type) ? 2000 : 0));
+  const [campaign] = await Promise.all([request<Campaign>('POST', `${campaignPath(id)}/actions`, action), pause]);
+  return campaign;
 }
 
 const campaignPath = (id: string) => `/api/campaigns/${encodeURIComponent(id)}`;
 
 export const api = {
-  me: () => request<{ user: User | null }>('GET', '/api/me'),
+  /** `emailsOn` is false while the server has no account to send emails from. Everything about emails stays hidden until then. */
+  me: () => request<{ user: User | null; emailsOn: boolean }>('GET', '/api/me'),
   register: (account: NewAccount & { password: string }) => request<{ user: User }>('POST', '/api/register', account),
   login: (email: string, password: string) => request<{ user: User }>('POST', '/api/login', { email, password }),
   logout: () => request('POST', '/api/logout'),
@@ -45,7 +49,7 @@ export const api = {
   listCampaigns: () => request<Campaign[]>('GET', '/api/campaigns'),
   getCampaign: (id: string) => request<Campaign>('GET', campaignPath(id)),
   createCampaign: (campaign: NewCampaign) => request<Campaign>('POST', '/api/campaigns', campaign),
-  act: (id: string, action: CampaignAction) => request<Campaign>('POST', `${campaignPath(id)}/actions`, action),
+  act,
 
   /** Takes a picture that cleanImage has redrawn. */
   uploadImage: (campaignId: string, image: string) => request<{ id: string }>('POST', `${campaignPath(campaignId)}/images`, { image }),
@@ -56,5 +60,5 @@ export const api = {
   getSettings: () => request<Settings>('GET', '/api/settings'),
   saveSettings: (settings: Settings) => request<Settings>('PUT', '/api/settings', settings),
   changePassword: (currentPassword: string, newPassword: string) => request('POST', '/api/password', { currentPassword, newPassword }),
-  deleteAccount: () => request('DELETE', '/api/account'),
+  deleteAccount: (password: string) => request('DELETE', '/api/account', { password }),
 };

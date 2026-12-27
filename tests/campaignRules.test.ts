@@ -243,7 +243,7 @@ test('the brand gets its money back only if the creator does not fix the work in
 
 test('the brand record counts only what the brand is responsible for', () => {
   const release = (days: number) => act(verifyAll(submittedDeal(), start + days * DAY), 'brand', { type: 'release_payment' }, start + days * DAY);
-  const joined = act(newDeal(), 'creator', { type: 'join', creatorName: 'Alex' }, start);
+  const joined = act(newDeal(), 'creator', { type: 'join' }, start);
   const deals = [
     release(1),
     release(3),

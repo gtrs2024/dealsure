@@ -9,8 +9,10 @@
     "noUnusedLocals": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true,
+    "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": ["src", "shared", "server", "vite.config.ts"]
+  "include": ["api", "src", "shared", "server", "tests", "vite.config.ts"]
 }

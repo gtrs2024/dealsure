@@ -81,9 +81,8 @@ export function Landing() {
 
             <div className="space-y-4">
               <Field
-                label={isLogin ? 'Email or username' : 'Email'}
-                type={isLogin ? 'text' : 'email'}
-                inputMode="email"
+                label="Email"
+                type="email"
                 autoComplete={isLogin ? 'username' : 'email'}
                 autoCapitalize="none"
                 value={email}

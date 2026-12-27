@@ -5,7 +5,8 @@ export const maxUploadBytes = 10 * 1024 * 1024;
 /** A small file can unpack into a picture big enough to freeze a computer. */
 const maxPixels = 50_000_000;
 const maxSide = 16_000;
-const maxCleanBytes = 4 * 1024 * 1024;
+/** The size of the redrawn copy. A host such as Vercel takes at most 4.5 MB at a time, and sending a picture as text makes it a third larger. */
+export const maxCleanBytes = 3 * 1024 * 1024;
 
 type ImageType = 'image/png' | 'image/jpeg' | 'image/webp';
 export interface ImageInfo {

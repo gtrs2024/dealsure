@@ -1,11 +1,10 @@
-// Checks the wording of the emails, and the local server that sends them, against a pretend mail server.
+// Checks the wording of the emails, and that they are sent safely, against a pretend mail server.
 import assert from 'node:assert/strict';
-import { createServer, type RequestListener } from 'node:http';
 import { createServer as createMailServer, type AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
-import { accountProblem, emailAccount, emailHandler } from '../server/email.ts';
+import { accountProblem, createMailer, emailAccount } from '../server/email.ts';
 import { dealEmails, emailHtml, emailText } from '../shared/emails.ts';
-import type { Campaign, CampaignStatus, UserRole } from '../shared/types.ts';
+import type { Campaign, CampaignStatus, EmailMessage, UserRole } from '../shared/types.ts';
 
 const deal = (status: CampaignStatus): Campaign => ({
   id: 'CMP-1', name: 'Launch', brandName: 'Acme', creatorName: 'Alex', deadline: '2027-01-31', platforms: ['Instagram'],
@@ -87,57 +86,37 @@ const mail = createMailServer((socket) => {
 });
 const listen = (server: { listen: Function; address: Function }) => new Promise<number>((resolve) => server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port)));
 const mailPort = await listen(mail);
-const on = createServer(emailHandler({ host: 'localhost', port: mailPort, user: 'sender@mail.example', pass: 'x' }) as RequestListener);
-const off = createServer(emailHandler(null) as RequestListener);
-const [onPort, offPort] = [await listen(on), await listen(off)];
-after(() => [mail, on, off].forEach((server) => server.close()));
+after(() => mail.close());
 
-const email = { to: 'alex@mail.example', subject: 'Payment locked', heading: 'Acme locked it.', lines: ['You can start.'], facts: [['Amount', '45,000']], campaignId: 'CMP-A1' };
-const send = async (body: unknown, { port = onPort, headers = {} }: { port?: number; headers?: Record<string, string> } = {}) =>
-  (await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', headers: { Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })).status;
+const account = { host: 'localhost', port: mailPort, user: 'sender@mail.example', pass: 'x' };
+const { send } = createMailer(account, app);
+const email: EmailMessage & { to: string } = { to: 'alex@mail.example', subject: 'Payment locked', heading: 'Acme locked it.', lines: ['You can start.'], facts: [['Amount', '45,000']], campaignId: 'CMP-A1' };
 
 test('an email goes out with its text and its look', async () => {
-  assert.equal(await send(email), 200);
+  assert.equal(await send(email), 'sent');
   const [letter] = inbox;
   assert.match(letter, /From: DealSure <sender@mail\.example>/);
   assert.match(letter, /To: alex@mail\.example/);
   assert.match(letter, /Subject: Payment locked/);
   assert.match(letter, /text\/plain[\s\S]*Acme locked it\.[\s\S]*text\/html/);
-  assert.match(letter.replace(/=\r\n/g, ''), new RegExp(`http://127\\.0\\.0\\.1:${onPort}/deal/CMP-A1`));
+  assert.match(letter.replace(/=\r\n/g, ''), /http:\/\/localhost:3000\/deal\/CMP-A1/);
 });
 
 test('a wrong password is explained before anything is sent', async () => {
-  const account = { host: 'localhost', port: mailPort, user: 'sender@mail.example', pass: 'x' };
   assert.equal(await accountProblem(account), null);
   assert.match((await accountProblem({ ...account, pass: 'wrong' }))!, /app password/);
 });
 
-test('it says so when an email can not be sent', async () => {
-  assert.equal(await send(email, { port: offPort }), 503);
-  const log = console.error;
-  console.error = () => {};
-  assert.equal(await send({ ...email, to: 'refused@mail.example' }), 502);
-  console.error = log;
+test('it says so when an email can not be sent', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  assert.equal(await send({ ...email, to: 'refused@mail.example' }), 'failed');
 });
 
-test('nobody else can send from the account', async () => {
+test('an address or a subject can not add more people to an email', async () => {
   const before = inbox.length;
-  assert.equal(await send(email, { headers: { Origin: 'https://evil.example' } }), 403, 'another website');
-  assert.equal(await send(email, { headers: { Origin: 'http://localhost:9999' } }), 403, 'another local app');
-  assert.equal(await send(email, { headers: { 'Content-Type': 'text/plain' } }), 403, 'a plain form');
-  assert.equal(await send({ ...email, to: 'a@mail.example,b@mail.example' }), 400, 'two people at once');
-  assert.equal(await send({ ...email, to: 'a@mail.example\r\nBcc: b@mail.example' }), 400, 'a hidden copy');
-  assert.equal(await send({ ...email, lines: ['x'.repeat(30_000)] }), 400, 'far too long');
-  assert.equal(await send({ ...email, html: '<script>1</script>', lines: 'text' }), 400);
-  assert.equal(await send({ ...email, campaignId: '//evil.example' }), 400, 'a button to another place');
-  assert.equal(await send({ ...email, facts: [['Amount', 45000]] }), 400);
+  assert.equal(await send({ ...email, to: 'a@mail.example,b@mail.example' }), 'failed', 'two people at once');
+  assert.equal(await send({ ...email, to: 'a@mail.example\r\nBcc: b@mail.example' }), 'failed', 'a hidden copy');
   assert.equal(inbox.length, before);
-  assert.equal(await send({ ...email, subject: 'Hi\r\nBcc: b@mail.example' }), 200);
+  assert.equal(await send({ ...email, subject: 'Hi\r\nBcc: b@mail.example' }), 'sent');
   assert.doesNotMatch(inbox.at(-1)!, /^Bcc:/m);
-});
-
-test('it stops after 60 emails in an hour', async () => {
-  const results = await Promise.all(Array.from({ length: 70 }, () => send(email)));
-  assert.ok(results.includes(429));
-  assert.ok(inbox.length <= 60);
 });

@@ -1,4 +1,4 @@
-import { emailsOn } from '../lib/emailsOn';
+import { useAuth } from '../contexts/AuthContext';
 import type { Role, SignerDetails } from '../../shared/types';
 import { Field, TextArea } from './Field';
 
@@ -12,6 +12,7 @@ interface DetailFieldsProps {
 
 /** The legal details printed in a contract. */
 export function DetailFields({ role, details, onChange, hasEmail = true }: DetailFieldsProps) {
+  const { emailsOn } = useAuth();
   const field = (key: keyof SignerDetails) => ({
     value: details[key] ?? '',
     onChange: (e: { target: { value: string } }) => onChange({ ...details, [key]: e.target.value }),
